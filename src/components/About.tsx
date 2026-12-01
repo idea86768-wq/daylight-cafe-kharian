@@ -1,10 +1,8 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
-import { useState } from "react";
 import { useStore } from "./StoreProvider";
 import { SAMPLE_REVIEWS } from "@/lib/seed";
-import { useUi } from "@/store/ui";
 
 const WHY = [
   { icon: "🍕", title: "Fresh & Hot", text: "Baked to order, never reheated." },
@@ -18,30 +16,6 @@ const GALLERY = ["/food/interior.jpg", "/food/pizza.jpg", "/food/coffee.jpg", "/
 export default function About() {
   const { settings } = useStore();
   const reduce = useReducedMotion();
-  const [form, setForm] = useState({ name: "", phone: "", message: "" });
-  const [busy, setBusy] = useState(false);
-  const toast = useUi((s) => s.toast);
-
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (busy) return;
-    setBusy(true);
-    try {
-      const res = await fetch("/api/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
-      });
-      const data = (await res.json()) as { ok?: boolean; error?: string };
-      if (!res.ok || !data.ok) throw new Error(data.error ?? "Could not send");
-      toast("Message sent! We'll get back to you soon.");
-      setForm({ name: "", phone: "", message: "" });
-    } catch {
-      toast("Could not send your message. Please call us instead.", "error");
-    } finally {
-      setBusy(false);
-    }
-  };
 
   return (
     <section id="about" className="mx-auto max-w-5xl scroll-mt-36 px-3 pt-10 sm:px-5" aria-labelledby="about-heading">
@@ -158,60 +132,18 @@ export default function About() {
           </p>
         </div>
 
-        <form onSubmit={submit} className="card3d p-5">
-          <h3 className="font-display text-lg font-extrabold text-forest">Send us a message</h3>
-          <p className="mb-3 text-[0.68rem] font-semibold text-ink/45">Questions, bookings or feedback — we read everything.</p>
-          <div className="space-y-2.5">
-            <div>
-              <label className="label" htmlFor="contact-name">
-                Your name *
-              </label>
-              <input
-                id="contact-name"
-                required
-                minLength={2}
-                maxLength={80}
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                className="input"
-                placeholder="Ali Khan"
-              />
-            </div>
-            <div>
-              <label className="label" htmlFor="contact-phone">
-                Phone / WhatsApp *
-              </label>
-              <input
-                id="contact-phone"
-                required
-                value={form.phone}
-                onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                className="input"
-                placeholder="03XX XXXXXXX"
-                inputMode="tel"
-              />
-            </div>
-            <div>
-              <label className="label" htmlFor="contact-message">
-                Message *
-              </label>
-              <textarea
-                id="contact-message"
-                required
-                minLength={2}
-                maxLength={1000}
-                rows={3}
-                value={form.message}
-                onChange={(e) => setForm({ ...form, message: e.target.value })}
-                className="input resize-none"
-                placeholder="Assalam o Alaikum, I'd like to ask about…"
-              />
-            </div>
-            <button type="submit" disabled={busy} className="btn3d w-full text-sm">
-              {busy ? "Sending…" : "Send message"}
-            </button>
+        <div className="card3d p-5">
+          <h3 className="font-display text-lg font-extrabold text-forest">Get in touch</h3>
+          <p className="mb-3 text-[0.68rem] font-semibold text-ink/45">Questions, bookings or feedback — reach us directly.</p>
+          <div className="space-y-2">
+            <a href={`https://wa.me/${settings.whatsapp}`} target="_blank" rel="noreferrer" className="btn-gold block w-full py-2.5 text-center text-sm">
+              WhatsApp us
+            </a>
+            <a href={`tel:${settings.phone}`} className="btn3d block w-full py-2.5 text-center text-sm">
+              Call {settings.phone}
+            </a>
           </div>
-        </form>
+        </div>
       </div>
     </section>
   );
