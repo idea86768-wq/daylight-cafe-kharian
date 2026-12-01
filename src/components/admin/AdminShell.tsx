@@ -7,6 +7,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 const NAV = [
   { href: "/admin", label: "Dashboard", icon: "📊" },
   { href: "/admin/orders", label: "Orders", icon: "🧾" },
+  { href: "/admin/table-orders", label: "Table Orders", icon: "🪑" },
+  { href: "/admin/tables", label: "Tables", icon: "🔲" },
   { href: "/admin/products", label: "Products", icon: "🍕" },
   { href: "/admin/categories", label: "Categories", icon: "🍽️" },
   { href: "/admin/banners", label: "Banners", icon: "🖼️" },

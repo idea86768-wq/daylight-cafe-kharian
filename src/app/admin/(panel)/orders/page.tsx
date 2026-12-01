@@ -6,6 +6,7 @@ export const dynamic = "force-dynamic";
 export default async function AdminOrdersPage() {
   const doc = await loadDoc();
   const list = [...doc.orders]
+    .filter((o) => !o.table_no)
     .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
     .slice(0, 80)
     .map((o) => ({
@@ -15,6 +16,7 @@ export default async function AdminOrdersPage() {
       phone: o.phone,
       alt_phone: o.alt_phone ?? "",
       order_type: o.order_type,
+      table_no: o.table_no ?? null,
       address: o.address ?? "",
       area: o.area ?? "",
       landmark: o.landmark ?? "",
