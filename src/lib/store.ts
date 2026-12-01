@@ -7,6 +7,7 @@ import { slugify } from "./seed";
 export type OrderItem = {
   product_id: string | null;
   name: string;
+  image?: string;
   size: string;
   addons: string;
   note: string;
@@ -40,15 +41,6 @@ export type Order = {
   items: OrderItem[];
 };
 
-export type ContactMessage = {
-  id: string;
-  name: string;
-  phone: string;
-  message: string;
-  read: boolean;
-  created_at: string;
-};
-
 export type Doc = {
   settings: Settings;
   categories: Category[];
@@ -56,7 +48,6 @@ export type Doc = {
   banners: Banner[];
   offers: Offer[];
   orders: Order[];
-  messages: ContactMessage[];
   seeded: boolean;
 };
 
@@ -95,7 +86,7 @@ async function seedDocMemory(): Promise<Doc> {
   });
   const banners: Banner[] = SEED_BANNERS.map((b, i) => ({ ...b, id: `banner-${i}`, active: true, sortOrder: i }));
   const offers: Offer[] = SEED_OFFERS.map((o, i) => ({ ...o, id: `offer-${i}`, active: true, sortOrder: i, items: o.items.map(([qty, name], ii) => ({ id: `offer-${i}-i${ii}`, qty, name })) }));
-  return { settings: { ...SEED_SETTINGS }, categories, products, banners, offers, orders: [], messages: [], seeded: true };
+  return { settings: { ...SEED_SETTINGS }, categories, products, banners, offers, orders: [], seeded: true };
 }
 
 async function seedDoc(): Promise<Doc> {
@@ -147,7 +138,6 @@ async function seedDoc(): Promise<Doc> {
     banners,
     offers,
     orders: [],
-    messages: [],
     seeded: true,
   };
   await saveDoc(doc);
@@ -168,8 +158,6 @@ export async function saveDoc(doc: Doc): Promise<void> {
 }
 
 export { genId };
-
-// ---- helpers mirroring data.ts ----
 
 export async function getSettings(): Promise<Settings> {
   const doc = await loadDoc();
