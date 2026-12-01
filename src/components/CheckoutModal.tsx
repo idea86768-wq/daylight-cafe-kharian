@@ -65,6 +65,7 @@ export default function CheckoutModal() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [success, setSuccess] = useState<Success | null>(null);
+  const [tableNo, setTableNo] = useState<string | null>(null);
 
   const subtotal = cartSubtotal(lines);
   const fee = orderType === "delivery" && settings.deliveryOn === "1" ? Number(settings.deliveryFee || 0) : 0;
@@ -90,6 +91,11 @@ export default function CheckoutModal() {
     if (!open) return;
     setSuccess(null);
     setErrors({});
+    if (typeof window !== "undefined") {
+      const t = new URLSearchParams(window.location.search).get("table");
+      setTableNo(t);
+      if (t) setOrderType("dinein");
+    }
   }, [open]);
 
   const preferredTime = schedule || "ASAP";
@@ -167,6 +173,7 @@ export default function CheckoutModal() {
           paymentMethod: payment,
           transactionId: transactionId.trim(),
           items: orderLines(lines),
+          tableNumber: tableNo ? Number(tableNo) : null,
         }),
       });
       const data = (await res.json()) as Success & { ok?: boolean; error?: string };
@@ -232,7 +239,7 @@ export default function CheckoutModal() {
               <div>
                 <h2 className="font-display text-lg font-extrabold">{success ? "Order placed" : "Checkout"}</h2>
                 <p className="text-[0.65rem] font-semibold text-cream/65">
-                  {cartCount(lines)} items · {rs(subtotal)} · {settings.hours}
+                  {cartCount(lines)} items · {rs(subtotal)} · {settings.hours}{tableNo ? ` · Table ${tableNo}` : ""}
                 </p>
               </div>
               <button
