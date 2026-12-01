@@ -1,27 +1,13 @@
 import { NextResponse } from "next/server";
 import { getAdmin } from "@/lib/auth";
-import { getSb, supabaseConfigured } from "@/lib/supabase/server";
+import { loadDoc } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   if (!(await getAdmin())) return NextResponse.json({ ok: false }, { status: 401 });
-  if (!supabaseConfigured()) {
-    return NextResponse.json({ ok: true, messages: [], unread: 0, demo: true });
-  }
-
-  const sb = getSb();
-  const [messagesRes, unreadRes] = await Promise.all([
-    sb.from("contact_messages").select("*").order("created_at", { ascending: false }).limit(200),
-    sb.from("contact_messages").select("id", { count: "exact", head: true }).eq("read", false),
-  ]);
-
-  if (messagesRes.error) {
-    return NextResponse.json({ ok: false, error: messagesRes.error.message }, { status: 500 });
-  }
-  return NextResponse.json({
-    ok: true,
-    messages: messagesRes.data ?? [],
-    unread: unreadRes.count ?? 0,
-  });
+  const doc = await loadDoc();
+  const messages = [...doc.messages].sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).slice(0, 200);
+  const unread = doc.messages.filter((m) => !m.read).length;
+  return NextResponse.json({ ok: true, messages, unread });
 }
