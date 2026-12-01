@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
 import { getAdmin } from "@/lib/auth";
-import { getSb, supabaseConfigured } from "@/lib/supabase/server";
+import { put } from "@vercel/blob";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +15,6 @@ const TYPES: Record<string, string> = {
 
 export async function POST(request: Request) {
   if (!(await getAdmin())) return NextResponse.json({ ok: false }, { status: 401 });
-  if (!supabaseConfigured()) return NextResponse.json({ ok: false, error: "Supabase not configured" }, { status: 503 });
 
   const form = await request.formData();
   const file = form.get("file");
@@ -27,11 +26,6 @@ export async function POST(request: Request) {
   if (!ext) return NextResponse.json({ ok: false, error: "Use JPG, PNG, WEBP, GIF or AVIF" }, { status: 400 });
 
   const path = `${folder}/${Date.now()}-${randomBytes(4).toString("hex")}.${ext}`;
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const sb = getSb();
-  const { error } = await sb.storage.from("media").upload(path, bytes, { contentType: file.type, upsert: false });
-  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
-
-  const { data } = sb.storage.from("media").getPublicUrl(path);
-  return NextResponse.json({ ok: true, url: data.publicUrl });
+  const blob = await put(path, file, { access: "public", addRandomSuffix: false });
+  return NextResponse.json({ ok: true, url: blob.url });
 }

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { getSb, supabaseConfigured } from "@/lib/supabase/server";
 import { normalisePkPhone } from "@/lib/format";
 import { rateLimit } from "@/lib/rate-limit";
+import { loadDoc, saveDoc, genId } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
@@ -26,24 +26,12 @@ export async function POST(request: Request) {
   const phone = normalisePkPhone(String(body.phone ?? ""));
   const message = String(body.message ?? "").trim().slice(0, 1000);
 
-  if (name.length < 2) {
-    return NextResponse.json({ ok: false, error: "Please enter your name." }, { status: 400 });
-  }
-  if (!phone) {
-    return NextResponse.json({ ok: false, error: "Please enter a valid mobile number." }, { status: 400 });
-  }
-  if (message.length < 2) {
-    return NextResponse.json({ ok: false, error: "Please write a message." }, { status: 400 });
-  }
+  if (name.length < 2) return NextResponse.json({ ok: false, error: "Please enter your name." }, { status: 400 });
+  if (!phone) return NextResponse.json({ ok: false, error: "Please enter a valid mobile number." }, { status: 400 });
+  if (message.length < 2) return NextResponse.json({ ok: false, error: "Please write a message." }, { status: 400 });
 
-  if (!supabaseConfigured()) {
-    return NextResponse.json({ ok: true, demo: true });
-  }
-
-  const { error } = await getSb().from("contact_messages").insert({ name, phone, message });
-  if (error) {
-    console.error("[contact] insert failed", error.message);
-    return NextResponse.json({ ok: false, error: "Could not save your message." }, { status: 500 });
-  }
+  const doc = await loadDoc();
+  doc.messages.push({ id: genId(), name, phone, message, read: false, created_at: new Date().toISOString() });
+  await saveDoc(doc);
   return NextResponse.json({ ok: true });
 }

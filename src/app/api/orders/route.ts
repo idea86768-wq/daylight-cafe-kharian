@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
-import { getSb, supabaseConfigured } from "@/lib/supabase/server";
-import { getSettings } from "@/lib/data";
+import { getSettings, getStorefront } from "@/lib/data";
 import { demoStorefront } from "@/lib/seed";
 import { normalisePkPhone } from "@/lib/format";
 import { rateLimit } from "@/lib/rate-limit";
 import type { Product } from "@/lib/types";
+import { loadDoc, saveDoc } from "@/lib/store";
+import type { Order, OrderItem } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
@@ -91,24 +92,14 @@ export async function POST(request: Request) {
   const items = Array.isArray(body.items) ? body.items.slice(0, 60) : [];
   if (items.length === 0) return bad("Your bag is empty.");
 
-  // Rebuild the order from database prices. Client prices are never trusted.
-  const catalogue = supabaseConfigured() ? await loadCatalogue() : demoStorefront();
+  const catalogue = await getStorefront();
   const products = new Map<string, Product>();
   for (const product of catalogue.products) {
     products.set(product.id, product);
     products.set(product.name.toLowerCase(), product);
   }
 
-  const orderItems: {
-    product_id: string | null;
-    name: string;
-    size: string;
-    addons: string;
-    note: string;
-    qty: number;
-    unit_price: number;
-    line_total: number;
-  }[] = [];
+  const orderItems: OrderItem[] = [];
 
   for (const item of items) {
     const qty = Math.max(1, Math.min(50, Math.floor(Number(item.qty) || 1)));
@@ -159,100 +150,38 @@ export async function POST(request: Request) {
   }
   const total = subtotal + deliveryFee;
 
-  if (!supabaseConfigured()) {
-    // Demo mode: no database is attached, so no order is persisted. The
-    // customer can still send the same order to the cafe on WhatsApp.
-    const demoNo = `DLC-${1042 + (Date.now() % 900)}`;
-    return NextResponse.json({
-      ok: true,
-      orderNo: demoNo,
-      subtotal,
-      deliveryFee,
-      total,
-      demo: true,
-    });
-  }
-
   try {
-    const sb = getSb();
-    const { data, error } = await sb.rpc("create_order", {
-      p: {
-        name,
-        phone,
-        alt_phone: altPhone,
-        order_type: orderType,
-        address,
-        area,
-        landmark,
-        lat: lat === null ? "" : String(lat),
-        lng: lng === null ? "" : String(lng),
-        instructions,
-        preferred_time: preferredTime,
-        notes,
-        payment_method: paymentMethod,
-        transaction_id: transactionId,
-        subtotal,
-        delivery_fee: deliveryFee,
-        total,
-        items: orderItems.map((item) => ({
-          product_id: item.product_id ?? "",
-          name: item.name,
-          size: item.size,
-          addons: item.addons,
-          note: item.note,
-          qty: item.qty,
-          unit_price: item.unit_price,
-          line_total: item.line_total,
-        })),
-      },
-    });
-    if (error) throw new Error(error.message);
-    const row = data as { order_no?: string } | null;
-    return NextResponse.json({
-      ok: true,
-      orderNo: row?.order_no ?? "DLC",
+    const doc = await loadDoc();
+    const orderNo = `DLC-${1000 + doc.orders.length + 1}`;
+    const order: Order = {
+      id: crypto.randomUUID(),
+      order_no: orderNo,
+      customer_name: name,
+      phone,
+      alt_phone: altPhone || null,
+      order_type: orderType,
+      address: address || null,
+      area: area || null,
+      landmark: landmark || null,
+      lat,
+      lng,
+      instructions: instructions || null,
+      preferred_time: preferredTime,
+      notes: notes || null,
+      payment_method: paymentMethod,
+      transaction_id: transactionId || null,
       subtotal,
-      deliveryFee,
+      delivery_fee: deliveryFee,
       total,
-    });
+      status: "new",
+      created_at: new Date().toISOString(),
+      items: orderItems,
+    };
+    doc.orders.push(order);
+    await saveDoc(doc);
+    return NextResponse.json({ ok: true, orderNo, subtotal, deliveryFee, total });
   } catch (error) {
     console.error("[orders] create failed", error);
     return bad("We could not save your order. Please try WhatsApp or call us.", 500);
   }
-}
-
-async function loadCatalogue() {
-  const sb = getSb();
-  const [productsRes, offersRes] = await Promise.all([
-    sb.from("products").select("*, product_sizes(*), addons(*)").eq("active", true),
-    sb.from("offers").select("*, offer_items(*)").eq("active", true),
-  ]);
-  if (productsRes.error) throw new Error(productsRes.error.message);
-  if (offersRes.error) throw new Error(offersRes.error.message);
-
-  return {
-    products: (productsRes.data ?? []).map((row: Record<string, unknown>) => ({
-      id: String(row.id),
-      name: String(row.name),
-      price: Number(row.price ?? 0),
-      outOfStock: row.out_of_stock === true,
-      sizes: (Array.isArray(row.product_sizes) ? row.product_sizes : []).map(
-        (s: Record<string, unknown>) => ({ id: String(s.id), name: String(s.name), price: Number(s.price ?? 0) }),
-      ),
-      addons: (Array.isArray(row.addons) ? row.addons : []).map((a: Record<string, unknown>) => ({
-        id: String(a.id),
-        name: String(a.name),
-        price: Number(a.price ?? 0),
-      })),
-    })) as Product[],
-    offers: (offersRes.data ?? []).map((row: Record<string, unknown>) => ({
-      id: String(row.id),
-      title: String(row.title),
-      description: String(row.description ?? ""),
-      newPrice: Number(row.new_price ?? 0),
-      items: (Array.isArray(row.offer_items) ? row.offer_items : []).map(
-        (i: Record<string, unknown>) => ({ qty: Number(i.qty ?? 1), name: String(i.name) }),
-      ),
-    })),
-  };
 }

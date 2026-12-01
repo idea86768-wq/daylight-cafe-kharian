@@ -1,34 +1,27 @@
 import { NextResponse } from "next/server";
 import { getAdmin } from "@/lib/auth";
-import { getSb, supabaseConfigured } from "@/lib/supabase/server";
+import { loadDoc, saveDoc } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
   if (!(await getAdmin())) return NextResponse.json({ ok: false }, { status: 401 });
-  if (!supabaseConfigured()) return NextResponse.json({ ok: false, error: "Supabase not configured" }, { status: 503 });
-
   const { id } = await context.params;
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ ok: false, error: "Invalid id" }, { status: 400 });
-
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-  if (typeof body.read !== "boolean") {
-    return NextResponse.json({ ok: false, error: "Nothing to save" }, { status: 400 });
-  }
-
-  const { error } = await getSb().from("contact_messages").update({ read: body.read }).eq("id", id);
-  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  if (typeof body.read !== "boolean") return NextResponse.json({ ok: false, error: "Nothing to save" }, { status: 400 });
+  const doc = await loadDoc();
+  const m = doc.messages.find((x) => x.id === id);
+  if (!m) return NextResponse.json({ ok: false, error: "Not found" }, { status: 404 });
+  m.read = body.read;
+  await saveDoc(doc);
   return NextResponse.json({ ok: true });
 }
 
 export async function DELETE(_request: Request, context: { params: Promise<{ id: string }> }) {
   if (!(await getAdmin())) return NextResponse.json({ ok: false }, { status: 401 });
-  if (!supabaseConfigured()) return NextResponse.json({ ok: false, error: "Supabase not configured" }, { status: 503 });
-
   const { id } = await context.params;
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ ok: false, error: "Invalid id" }, { status: 400 });
-
-  const { error } = await getSb().from("contact_messages").delete().eq("id", id);
-  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  const doc = await loadDoc();
+  doc.messages = doc.messages.filter((m) => m.id !== id);
+  await saveDoc(doc);
   return NextResponse.json({ ok: true });
 }
