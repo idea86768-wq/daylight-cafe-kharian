@@ -1,10 +1,9 @@
 import SettingsForm from "@/components/admin/SettingsForm";
-import { getSettings } from "@/lib/data";
-import { supabaseConfigured } from "@/lib/supabase/server";
+import { loadDoc } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminSettingsPage() {
-  const settings = await getSettings();
-  return <SettingsForm initial={settings} demo={!supabaseConfigured()} />;
+  const doc = await loadDoc();
+  return <SettingsForm initial={doc.settings} demo={false} />;
 }

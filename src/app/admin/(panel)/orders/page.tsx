@@ -1,37 +1,36 @@
-import { getSb, supabaseConfigured } from "@/lib/supabase/server";
 import OrdersClient, { type AdminOrder } from "@/components/admin/OrdersClient";
+import { loadDoc } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminOrdersPage() {
-  if (!supabaseConfigured()) {
-    return (
-      <div className="card3d p-6">
-        <h1 className="font-display text-2xl font-extrabold text-forest">Orders</h1>
-        <p className="mt-2 text-sm font-semibold text-ink/60">
-          Connect Supabase to receive and manage live orders. Until then the storefront accepts orders in
-          demo mode (WhatsApp only).
-        </p>
-      </div>
-    );
-  }
-
-  const sb = getSb();
-  const { data: orders } = await sb
-    .from("orders")
-    .select("*")
-    .order("created_at", { ascending: false })
-    .limit(80);
-
-  const ids = (orders ?? []).map((o: { id: string }) => o.id);
-  const { data: items } = ids.length
-    ? await sb.from("order_items").select("*").in("order_id", ids)
-    : { data: [] };
-
-  const list = (orders ?? []).map((row: Record<string, unknown>) => ({
-    ...(row as AdminOrder),
-    items: (items ?? []).filter((item: Record<string, unknown>) => item.order_id === row.id),
-  })) as AdminOrder[];
-
+  const doc = await loadDoc();
+  const list = [...doc.orders]
+    .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+    .slice(0, 80)
+    .map((o) => ({
+      id: o.id,
+      order_no: o.order_no,
+      customer_name: o.customer_name,
+      phone: o.phone,
+      alt_phone: o.alt_phone ?? "",
+      order_type: o.order_type,
+      address: o.address ?? "",
+      area: o.area ?? "",
+      landmark: o.landmark ?? "",
+      lat: o.lat,
+      lng: o.lng,
+      preferred_time: o.preferred_time ?? "ASAP",
+      notes: o.notes ?? "",
+      delivery_instructions: o.instructions ?? "",
+      payment_method: o.payment_method,
+      transaction_id: o.transaction_id ?? "",
+      status: o.status,
+      subtotal: o.subtotal,
+      delivery_fee: o.delivery_fee,
+      total: o.total,
+      created_at: o.created_at,
+      items: o.items.map((it, i) => ({ id: `${o.id}-${i}`, name: it.name, size: it.size, addons: it.addons, note: it.note, qty: it.qty, unit_price: it.unit_price, line_total: it.line_total })),
+    })) as unknown as AdminOrder[];
   return <OrdersClient orders={list} />;
 }

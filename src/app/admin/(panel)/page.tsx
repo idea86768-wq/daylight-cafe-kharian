@@ -1,63 +1,26 @@
-import { getSb, supabaseConfigured } from "@/lib/supabase/server";
-import { getAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { rs } from "@/lib/format";
+import { loadDoc } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
-type Order = {
-  order_no: string;
-  customer_name: string;
-  total: number;
-  status: string;
-  created_at: string;
-};
-
 export default async function AdminDashboard() {
-  const admin = await getAdmin();
-
-  if (!supabaseConfigured()) {
-    return (
-      <div className="space-y-4">
-        <h1 className="font-display text-2xl font-extrabold text-forest">Dashboard</h1>
-        <div className="card3d p-6">
-          <p className="font-display text-lg font-extrabold text-forest">Connect Supabase to go live</p>
-          <p className="mt-1 text-sm font-semibold text-ink/60">
-            The storefront is running on the bundled sample menu. Add <code>SUPABASE_URL</code> and{" "}
-            <code>SUPABASE_SERVICE_ROLE_KEY</code> to the environment, run the SQL migration, and reload
-            this page to manage real orders.
-          </p>
-          <p className="mt-3 text-xs font-semibold text-ink/40">
-            Signed in as {admin?.email}. The setup steps are in README.md.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  const sb = getSb();
+  const doc = await loadDoc();
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
-  const day = (offset: number) => new Date(Date.now() - offset * 86400000).toISOString();
-
-  const [recentRes, todayRes, weekRes, monthRes, pendingRes] = await Promise.all([
-    sb.from("orders").select("order_no,customer_name,total,status,created_at").order("created_at", { ascending: false }).limit(8),
-    sb.from("orders").select("total,status").gte("created_at", startOfToday.toISOString()),
-    sb.from("orders").select("total").gte("created_at", day(7)),
-    sb.from("orders").select("total").gte("created_at", day(30)),
-    sb.from("orders").select("id", { count: "exact", head: true }).eq("status", "new"),
-  ]);
-
-  const today = (todayRes.data ?? []) as { total: number; status: string }[];
-  const week = (weekRes.data ?? []) as { total: number }[];
-  const month = (monthRes.data ?? []) as { total: number }[];
-  const recent = (recentRes.data ?? []) as Order[];
+  const dayMs = 86400000;
+  const now = Date.now();
+  const today = doc.orders.filter((o) => new Date(o.created_at).getTime() >= startOfToday.getTime());
+  const week = doc.orders.filter((o) => new Date(o.created_at).getTime() >= now - 7 * dayMs);
+  const month = doc.orders.filter((o) => new Date(o.created_at).getTime() >= now - 30 * dayMs);
+  const recent = [...doc.orders].sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).slice(0, 8);
+  const pending = doc.orders.filter((o) => o.status === "new").length;
 
   const sum = (rows: { total: number }[]) => rows.reduce((acc, row) => acc + Number(row.total || 0), 0);
 
   const cards = [
     { label: "Today's orders", value: today.length, note: `${rs(sum(today))} revenue` },
-    { label: "Pending", value: pendingRes.count ?? 0, note: "status: new" },
+    { label: "Pending", value: pending, note: "status: new" },
     { label: "Last 7 days", value: week.length, note: `${rs(sum(week))} revenue` },
     { label: "Last 30 days", value: month.length, note: `${rs(sum(month))} revenue` },
   ];
