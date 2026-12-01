@@ -10,7 +10,7 @@ import { addProductToBag } from "@/lib/cartActions";
 import { useReducedMotion, motion } from "framer-motion";
 import type { Product } from "@/lib/types";
 
-export default function AllProducts() {
+export default function AllProducts({ title = "All Products" }: { title?: string } = {}) {
   const { products, categories } = useStore();
   const search = useUi((s) => s.search);
   const sort = useUi((s) => s.sort);
@@ -45,7 +45,7 @@ export default function AllProducts() {
     <section className="mx-auto max-w-5xl scroll-mt-36 px-3 pt-8 sm:px-5">
       <div className="mb-3 flex items-center justify-between gap-3">
         <div>
-          <h1 className="section-title">All Products</h1>
+          <h1 className="section-title">{title}</h1>
           <p className="text-xs font-semibold text-ink/50">
             {filtered.length} {filtered.length === 1 ? "item" : "items"} · fresh from our kitchen
           </p>
