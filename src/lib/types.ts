@@ -62,7 +62,7 @@ export type Storefront = {
   products: Product[];
   banners: Banner[];
   offers: Offer[];
-  source: "supabase" | "demo";
+  source: "supabase" | "demo" | "vercel-blob";
 };
 
 export type CartLine = {
