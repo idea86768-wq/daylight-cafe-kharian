@@ -1,6 +1,6 @@
 import "server-only";
 import { put, get } from "@vercel/blob";
-import { SEED_SETTINGS, SEED_CATEGORIES, SEED_PRODUCTS, SEED_BANNERS, SEED_OFFERS } from "./seed";
+import { SEED_SETTINGS, SEED_CATEGORIES, SEED_PRODUCTS, SEED_BANNERS, SEED_OFFERS, demoStorefront } from "./seed";
 import type { Banner, Category, Offer, Product, Settings, Storefront } from "./types";
 import { slugify } from "./seed";
 
@@ -80,6 +80,7 @@ export async function loadDoc(): Promise<Doc> {
     const parsed = JSON.parse(text) as Doc;
     return parsed;
   } catch {
+    // first run or missing file
     return await seedDoc();
   }
 }
@@ -168,6 +169,8 @@ export async function saveDoc(doc: Doc): Promise<void> {
 
 export { genId };
 
+// ---- helpers mirroring data.ts ----
+
 export async function getSettings(): Promise<Settings> {
   const doc = await loadDoc();
   return { ...doc.settings };
@@ -181,6 +184,6 @@ export async function getStorefront(): Promise<Storefront> {
     products: [...doc.products].filter((p) => p.active).sort((a, b) => a.sortOrder - b.sortOrder),
     banners: [...doc.banners].filter((b) => b.active).sort((a, b) => a.sortOrder - b.sortOrder),
     offers: [...doc.offers].filter((o) => o.active).sort((a, b) => a.sortOrder - b.sortOrder),
-    source: "supabase",
+    source: "vercel-blob",
   };
 }
