@@ -23,6 +23,7 @@ export type AdminOrder = {
   phone: string;
   alt_phone: string;
   order_type: string;
+  table_no: number | null;
   address: string;
   area: string;
   landmark: string;
@@ -90,7 +91,7 @@ function waLink(order: AdminOrder, status: string) {
   return `https://wa.me/${order.phone.replace(/^0/, "92")}?text=${encodeURIComponent(text)}`;
 }
 
-export default function OrdersClient({ orders }: { orders: AdminOrder[] }) {
+export default function OrdersClient({ orders, title = "Orders" }: { orders: AdminOrder[]; title?: string }) {
   const router = useRouter();
   const [filter, setFilter] = useState("all");
   const [selected, setSelected] = useState<AdminOrder | null>(null);
@@ -128,7 +129,7 @@ export default function OrdersClient({ orders }: { orders: AdminOrder[] }) {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <h1 className="font-display text-2xl font-extrabold text-forest">Orders</h1>
+        <h1 className="font-display text-2xl font-extrabold text-forest">{title}</h1>
         <span className="rounded-full bg-white px-3 py-1 text-xs font-extrabold text-forest/60 ring-1 ring-sand">
           {orders.length} total
         </span>
@@ -173,6 +174,7 @@ export default function OrdersClient({ orders }: { orders: AdminOrder[] }) {
                 </span>
                 <span className="block truncate text-xs font-semibold text-ink/50">
                   {order.customer_name} · {order.phone} · {order.order_type}
+                  {order.table_no != null ? ` · Table ${order.table_no}` : ""}
                 </span>
               </span>
               <span className="shrink-0 text-right">
@@ -214,6 +216,9 @@ export default function OrdersClient({ orders }: { orders: AdminOrder[] }) {
                   {selected.phone}
                   {selected.alt_phone ? ` / ${selected.alt_phone}` : ""}
                 </p>
+                {selected.table_no != null && (
+                  <p className="mt-1 text-xs font-semibold text-ink/60">🪑 Table {selected.table_no}</p>
+                )}
                 {selected.order_type === "delivery" && (
                   <p className="mt-1 text-xs font-semibold text-ink/60">
                     📍 {selected.address}, {selected.area}
