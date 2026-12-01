@@ -4,6 +4,12 @@ import { SEED_SETTINGS, SEED_CATEGORIES, SEED_PRODUCTS, SEED_BANNERS, SEED_OFFER
 import type { Banner, Category, Offer, Product, Settings, Storefront } from "./types";
 import { slugify } from "./seed";
 
+export type Table = {
+  id: string;
+  number: number;
+  created_at: string;
+};
+
 export type OrderItem = {
   product_id: string | null;
   name: string;
@@ -33,6 +39,7 @@ export type Order = {
   notes: string | null;
   payment_method: string;
   transaction_id: string | null;
+  table_no: number | null;
   subtotal: number;
   delivery_fee: number;
   total: number;
@@ -48,6 +55,7 @@ export type Doc = {
   banners: Banner[];
   offers: Offer[];
   orders: Order[];
+  tables: Table[];
   seeded: boolean;
 };
 
@@ -69,6 +77,8 @@ export async function loadDoc(): Promise<Doc> {
     if (!res || !res.stream) return await seedDoc();
     const text = await new Response(res.stream).text();
     const parsed = JSON.parse(text) as Doc;
+    if (!Array.isArray(parsed.tables)) parsed.tables = [];
+    parsed.orders = (parsed.orders ?? []).map((o) => ({ ...o, table_no: o.table_no ?? null }));
     return parsed;
   } catch {
     // first run or missing file
@@ -86,7 +96,7 @@ async function seedDocMemory(): Promise<Doc> {
   });
   const banners: Banner[] = SEED_BANNERS.map((b, i) => ({ ...b, id: `banner-${i}`, active: true, sortOrder: i }));
   const offers: Offer[] = SEED_OFFERS.map((o, i) => ({ ...o, id: `offer-${i}`, active: true, sortOrder: i, items: o.items.map(([qty, name], ii) => ({ id: `offer-${i}-i${ii}`, qty, name })) }));
-  return { settings: { ...SEED_SETTINGS }, categories, products, banners, offers, orders: [], seeded: true };
+  return { settings: { ...SEED_SETTINGS }, categories, products, banners, offers, orders: [], tables: [], seeded: true };
 }
 
 async function seedDoc(): Promise<Doc> {
@@ -138,6 +148,7 @@ async function seedDoc(): Promise<Doc> {
     banners,
     offers,
     orders: [],
+    tables: [],
     seeded: true,
   };
   await saveDoc(doc);
@@ -158,6 +169,8 @@ export async function saveDoc(doc: Doc): Promise<void> {
 }
 
 export { genId };
+
+// ---- helpers mirroring data.ts ----
 
 export async function getSettings(): Promise<Settings> {
   const doc = await loadDoc();
