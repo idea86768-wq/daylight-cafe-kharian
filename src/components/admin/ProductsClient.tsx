@@ -62,7 +62,25 @@ export default function ProductsClient({
   const [editing, setEditing] = useState<AdminProduct | "new" | null>(null);
   const [form, setForm] = useState<Form>(EMPTY);
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
+
+  const uploadImage = async (file: File) => {
+    setUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("folder", "products");
+      const res = await fetch("/api/admin/upload", { method: "POST", body: fd });
+      const data = (await res.json()) as { ok?: boolean; url?: string; error?: string };
+      if (!res.ok || !data.ok || !data.url) throw new Error(data.error ?? "Upload failed");
+      setForm((f) => ({ ...f, image: data.url! }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Upload failed");
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const visible = useMemo(
     () => products.filter((p) => p.name.toLowerCase().includes(query.trim().toLowerCase())),
@@ -232,6 +250,25 @@ export default function ProductsClient({
               <label className="block">
                 <span className="label">Image URL (or upload one in Storage)</span>
                 <input value={form.image} onChange={(e) => setForm({ ...form, image: e.target.value })} className="input" placeholder="/food/pizza.jpg or https://…" />
+              </label>
+              <label className="block">
+                <span className="label">Upload image</span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+                  disabled={uploading}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) void uploadImage(file);
+                    e.target.value = "";
+                  }}
+                  className="input"
+                />
+                {uploading && <p className="mt-1 text-[0.65rem] font-bold text-forest/60">Uploading…</p>}
+                {form.image && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={form.image} alt="" className="mt-2 h-24 w-24 rounded-xl object-cover ring-1 ring-sand" />
+                )}
               </label>
               <div className="grid grid-cols-2 gap-2">
                 <label className="block">
