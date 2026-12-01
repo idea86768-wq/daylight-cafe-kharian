@@ -34,6 +34,7 @@ type Payload = {
   paymentMethod?: string;
   transactionId?: string;
   items?: IncomingItem[];
+  tableNumber?: number | string | null;
 };
 
 const str = (value: unknown, max: number): string =>
@@ -66,7 +67,15 @@ export async function POST(request: Request) {
   const phone = normalisePkPhone(str(body.phone, 20));
   const altPhoneRaw = str(body.altPhone, 20);
   const altPhone = altPhoneRaw ? normalisePkPhone(altPhoneRaw) : "";
-  const orderType = body.orderType === "pickup" || body.orderType === "dinein" ? body.orderType : "delivery";
+  const tableNumber =
+    body.tableNumber != null && body.tableNumber !== "" && Number.isFinite(Number(body.tableNumber))
+      ? Math.max(1, Math.floor(Number(body.tableNumber)))
+      : null;
+  const orderType = tableNumber
+    ? "dinein"
+    : body.orderType === "pickup" || body.orderType === "dinein"
+      ? body.orderType
+      : "delivery";
   const paymentMethod = ["cod", "jazzcash", "easypaisa"].includes(String(body.paymentMethod))
     ? String(body.paymentMethod)
     : "cod";
@@ -177,6 +186,7 @@ export async function POST(request: Request) {
       total,
       status: "new",
       created_at: new Date().toISOString(),
+      table_no: tableNumber,
       items: orderItems,
     };
     doc.orders.push(order);
