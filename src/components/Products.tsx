@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useStore } from "./StoreProvider";
 import { useUi } from "@/store/ui";
 import { rs } from "@/lib/format";
@@ -16,7 +17,6 @@ export default function Products() {
   const activeCat = useUi((s) => s.activeCat);
   const setSearch = useUi((s) => s.setSearch);
   const setActiveCat = useUi((s) => s.setActiveCat);
-  const [showAll, setShowAll] = useState(false);
   const reduce = useReducedMotion();
 
   const category = categories.find((c) => c.id === activeCat);
@@ -43,7 +43,7 @@ export default function Products() {
     });
   }, [products, activeCat, search, sort]);
 
-  const limited = activeCat === "all" && !search.trim() && !showAll;
+  const limited = activeCat === "all" && !search.trim();
   const visible = limited ? filtered.slice(0, 8) : filtered;
 
   const heading = search.trim()
@@ -55,7 +55,6 @@ export default function Products() {
   const reset = () => {
     setActiveCat("all");
     setSearch("");
-    setShowAll(false);
   };
 
   return (
@@ -69,16 +68,22 @@ export default function Products() {
             {filtered.length} {filtered.length === 1 ? "item" : "items"} · fresh from our kitchen
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            if (activeCat !== "all" || search) reset();
-            else setShowAll((v) => !v);
-          }}
-          className="shrink-0 rounded-full bg-white px-3 py-1.5 font-display text-xs font-extrabold text-forest shadow-[0_2px_0_rgba(20,83,45,.12)] transition active:translate-y-0.5"
-        >
-          {activeCat !== "all" || search ? "Clear filters" : showAll ? "See less" : "See all"}
-        </button>
+        {activeCat !== "all" || search ? (
+          <button
+            type="button"
+            onClick={reset}
+            className="shrink-0 rounded-full bg-white px-3 py-1.5 font-display text-xs font-extrabold text-forest shadow-[0_2px_0_rgba(20,83,45,.12)] transition active:translate-y-0.5"
+          >
+            Clear filters
+          </button>
+        ) : (
+          <a
+            href="/products"
+            className="shrink-0 rounded-full bg-white px-3 py-1.5 font-display text-xs font-extrabold text-forest shadow-[0_2px_0_rgba(20,83,45,.12)] transition active:translate-y-0.5"
+          >
+            See all
+          </a>
+        )}
       </div>
 
       {visible.length === 0 ? (
@@ -130,7 +135,7 @@ function ProductCard({ product }: { product: Product }) {
 
   return (
     <article className="card3d card3d-hover group relative flex h-full flex-col p-2.5">
-      <div className="relative mb-2 aspect-square overflow-hidden rounded-[20px] bg-sand shadow-[0_8px_16px_-10px_rgba(20,83,45,.6)]">
+      <Link href={`/products/${product.id}`} className="relative mb-2 block aspect-square overflow-hidden rounded-[20px] bg-sand shadow-[0_8px_16px_-10px_rgba(20,83,45,.6)]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={product.image || "/food/pizza.jpg"}
@@ -177,12 +182,14 @@ function ProductCard({ product }: { product: Product }) {
             <span className="rounded-full bg-white px-3 py-1 font-display text-xs font-extrabold text-forest">Sold out</span>
           </div>
         )}
-      </div>
+      </Link>
 
       <div className="flex flex-1 flex-col px-0.5">
-        <h3 className="line-clamp-1 font-display text-[0.94rem] font-extrabold leading-tight text-forest">
-          {product.name}
-        </h3>
+        <Link href={`/products/${product.id}`}>
+          <h3 className="line-clamp-1 font-display text-[0.94rem] font-extrabold leading-tight text-forest">
+            {product.name}
+          </h3>
+        </Link>
         <p className="line-clamp-2 min-h-[2.1em] text-[0.68rem] font-semibold leading-snug text-ink/55">
           {product.description}
         </p>
