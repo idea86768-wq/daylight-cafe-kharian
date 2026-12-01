@@ -30,7 +30,7 @@ export default async function AdminOrdersPage() {
       delivery_fee: o.delivery_fee,
       total: o.total,
       created_at: o.created_at,
-      items: o.items.map((it, i) => ({ id: `${o.id}-${i}`, name: it.name, size: it.size, addons: it.addons, note: it.note, qty: it.qty, unit_price: it.unit_price, line_total: it.line_total })),
+      items: o.items.map((it, i) => ({ id: `${o.id}-${i}`, name: it.name, image: it.image ?? "", size: it.size, addons: it.addons, note: it.note, qty: it.qty, unit_price: it.unit_price, line_total: it.line_total })),
     })) as unknown as AdminOrder[];
   return <OrdersClient orders={list} />;
 }
